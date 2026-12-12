@@ -1,4 +1,4 @@
-//src/game/memory/memorySound.ts
+// src/game/memory/memorySound.ts
 class MemorySoundController {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -11,12 +11,12 @@ class MemorySoundController {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
 
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new AudioCtx();
     }
 
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
 
     return this.ctx;
@@ -24,6 +24,11 @@ class MemorySoundController {
 
   public setMuted(value: boolean): void {
     this.muted = value;
+    if (value && this.ctx && this.ctx.state === 'running') {
+      void this.ctx.suspend().catch(() => {});
+    } else if (!value && this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
   }
 
   public isMuted(): boolean {
@@ -134,7 +139,7 @@ class MemorySoundController {
 
   public dispose(): void {
     if (this.ctx) {
-      void this.ctx.close();
+      void this.ctx.close().catch(() => {});
       this.ctx = null;
     }
   }

@@ -1,6 +1,6 @@
 <template>
   <q-page class="flex flex-center text-white q-pa-xs q-pa-sm-md memory-page">
-    <!-- Camada de papelinhos na vitória -->
+    <!-- Victory confetti layer -->
     <div v-if="confettiPieces.length > 0" class="confetti-layer" aria-hidden="true">
       <span
         v-for="piece in confettiPieces"
@@ -10,18 +10,18 @@
       />
     </div>
 
-    <!-- Painel central (Frente) -->
+    <!-- Main game panel -->
     <div
       class="game-container column items-center q-gutter-sm q-gutter-sm-md q-pa-sm q-pa-md-lg"
       style="max-width: 720px; width: 100%"
     >
-      <!-- Cabeçalho Organizado -->
+      <!-- Header -->
       <div
         class="column items-center q-gutter-xs q-gutter-sm-sm w-full q-px-xs q-px-sm-md"
         style="width: 100%"
       >
         <div class="row items-center justify-center q-gutter-xs q-gutter-sm-sm">
-          <div class="text-h5 font-weight-bold text-white game-title">Memory Master Game</div>
+          <div class="text-h5 font-weight-bold text-white game-title">{{ t.gameTitle }}</div>
           <q-btn
             flat
             round
@@ -29,13 +29,14 @@
             color="amber-4"
             :icon="muted ? 'volume_off' : 'volume_up'"
             class="sound-btn"
+            :aria-label="muted ? t.unmute : t.mute"
             @click="toggleMute"
           >
-            <q-tooltip>{{ muted ? 'Ativar Som' : 'Silenciar' }}</q-tooltip>
+            <q-tooltip>{{ muted ? t.unmute : t.mute }}</q-tooltip>
           </q-btn>
         </div>
 
-        <!-- Seletor de Níveis -->
+        <!-- Level Selector -->
         <div class="row justify-center items-center q-gutter-xs flex-wrap level-selector">
           <q-btn
             dense
@@ -43,7 +44,7 @@
             no-caps
             :color="currentLevel === 1 ? 'amber-5' : 'grey-10'"
             :text-color="currentLevel === 1 ? 'dark' : 'grey-2'"
-            label="Nível 1 (24 cartas • 12 pares)"
+            :label="t.level1Label"
             class="level-btn"
             :class="{ 'level-btn--active': currentLevel === 1 }"
             @click="selectLevel(1)"
@@ -54,7 +55,7 @@
             no-caps
             :color="currentLevel === 2 ? 'amber-5' : 'grey-10'"
             :text-color="currentLevel === 2 ? 'dark' : 'grey-2'"
-            label="Nível 2 (32 cartas • 16 pares)"
+            :label="t.level2Label"
             class="level-btn"
             :class="{ 'level-btn--active': currentLevel === 2 }"
             @click="selectLevel(2)"
@@ -65,49 +66,67 @@
             no-caps
             :color="currentLevel === 3 ? 'amber-5' : 'grey-10'"
             :text-color="currentLevel === 3 ? 'dark' : 'grey-2'"
-            label="Nível 3 (40 cartas • 20 pares)"
+            :label="t.level3Label"
             class="level-btn"
             :class="{ 'level-btn--active': currentLevel === 3 }"
             @click="selectLevel(3)"
           />
         </div>
 
-        <!-- Tentativas na linha seguinte, centrado -->
-        <div class="row justify-center items-center">
+        <!-- Mode Toggle + Attempts -->
+        <div class="row justify-center items-center q-gutter-xs q-gutter-sm-sm flex-wrap">
+          <div class="mode-toggle-box row items-center q-px-sm">
+            <q-toggle
+              v-model="isChallengeMode"
+              dense
+              color="amber-5"
+              keep-color
+              class="mode-toggle"
+              @update:model-value="onModeToggle"
+            >
+              <span class="mode-toggle-label">
+                {{ isChallengeMode ? t.challengeMode : t.freeMode }}
+              </span>
+            </q-toggle>
+          </div>
+
           <q-chip color="dark" text-color="amber-3" icon="star" class="attempts-chip">
-            Tentativas: {{ attempts }} / {{ maxAttempts }}
+            <template v-if="isChallengeMode">
+              {{ t.attempts }}: {{ attempts }} / {{ maxAttempts }}
+            </template>
+            <template v-else> {{ t.attempts }}: {{ attempts }} ({{ t.unlimited }}) </template>
           </q-chip>
         </div>
 
-        <!-- Botões centrados na linha seguinte -->
+        <!-- Action Buttons -->
         <div
           class="row justify-center items-center q-gutter-xs q-gutter-sm-sm flex-wrap q-mt-xs action-group"
         >
           <q-btn
             unelevated
             icon="refresh"
-            label="Novo Jogo"
-            @click="initGame"
+            :label="t.newGame"
+            @click="startNewRound"
             class="action-btn action-btn--new"
           />
           <q-btn
             unelevated
             icon="info"
-            label="Acerca de"
+            :label="t.about"
             @click="showAbout = true"
             class="action-btn action-btn--about"
           />
           <q-btn
             unelevated
             icon="exit_to_app"
-            label="Sair"
+            :label="t.exit"
             @click="exitGame"
             class="action-btn action-btn--exit"
           />
         </div>
       </div>
 
-      <!-- Grelha / Área do Jogo com fundo chamativo -->
+      <!-- Card Grid -->
       <div
         class="memory-grid"
         :class="{ 'memory-grid--victory': isVictoryCelebration }"
@@ -124,19 +143,15 @@
           @click="flipCard(index)"
         >
           <div class="card-inner">
-            <!-- Verso da Carta (6ª fila = índice 5, 1ª coluna = índice 0) -->
+            <!-- Card Back (row index 5, col index 0) -->
             <div class="card-face card-back">
-              <img
-                src="/images/imagensMemory.png"
-                class="atlas-img"
-                :style="getSpriteStyle(5, 0)"
-              />
+              <img :src="memoryAtlasUrl" class="atlas-img" :style="getSpriteStyle(5, 0)" />
             </div>
 
-            <!-- Frente da Carta -->
+            <!-- Card Front -->
             <div class="card-face card-front">
               <img
-                src="/images/imagensMemory.png"
+                :src="memoryAtlasUrl"
                 class="atlas-img"
                 :style="getSpriteStyle(card.row, card.col)"
               />
@@ -145,7 +160,7 @@
         </div>
       </div>
 
-      <!-- Ecrã de Vitória -->
+      <!-- Victory Dialog -->
       <q-dialog v-model="won" persistent>
         <q-card
           class="bg-dark text-white q-pa-md q-pa-sm-lg text-center dialog-effect victory-dialog"
@@ -157,10 +172,13 @@
               size="72px"
               class="q-mb-sm victory-trophy"
             />
-            <div class="text-h4 text-yellow font-weight-bold victory-title">Parabéns! Venceu!</div>
+            <div class="text-h4 text-yellow font-weight-bold victory-title">{{ t.winTitle }}</div>
             <div class="text-subtitle1 q-mt-md">
-              Completou o Nível {{ currentLevel }} em
-              <span class="text-bold text-orange">{{ attempts }}</span> tentativas!
+              {{ t.completedLevelPrefix }} {{ currentLevel }} {{ t.inWord }}
+              <span class="text-bold text-orange">{{ attempts }}</span> {{ t.attemptsLower }}!
+            </div>
+            <div class="text-caption q-mt-xs text-amber-2">
+              {{ isChallengeMode ? t.challengeWinNote : t.freeWinNote }}
             </div>
           </q-card-section>
           <q-card-actions align="center" class="q-gutter-xs">
@@ -168,56 +186,55 @@
               color="yellow"
               text-color="dark"
               icon="replay"
-              label="Jogar Novamente"
-              @click="initGame"
+              :label="t.playAgain"
+              @click="startNewRound"
               v-close-popup
             />
-            <q-btn color="grey-7" label="Menu Principal" @click="exitGame" v-close-popup />
+            <q-btn color="grey-7" :label="t.mainMenu" @click="exitGame" v-close-popup />
           </q-card-actions>
         </q-card>
       </q-dialog>
 
-      <!-- Ecrã de Game Over -->
+      <!-- Game Over Dialog -->
       <q-dialog v-model="gameOver" persistent>
         <q-card
           class="bg-dark text-white q-pa-md q-pa-sm-lg text-center dialog-effect gameover-dialog"
         >
           <q-card-section>
             <q-icon name="sentiment_very_dissatisfied" color="red" size="64px" class="q-mb-sm" />
-            <div class="text-h4 text-red font-weight-bold">Fim do Jogo!</div>
+            <div class="text-h4 text-red font-weight-bold">{{ t.gameOverTitle }}</div>
             <div class="text-subtitle1 q-mt-md">
-              Atingiu o limite máximo de <span class="text-bold text-red">{{ maxAttempts }}</span>
-              tentativas. Tente novamente!
+              {{ t.maxAttemptsReachedPrefix }}
+              <span class="text-bold text-red">{{ maxAttempts }}</span>
+              {{ t.maxAttemptsReachedSuffix }}
             </div>
           </q-card-section>
           <q-card-actions align="center" class="q-gutter-xs">
             <q-btn
               color="red"
               icon="refresh"
-              label="Tentar Novamente"
-              @click="initGame"
+              :label="t.tryAgain"
+              @click="startNewRound"
               v-close-popup
             />
-            <q-btn color="grey-7" label="Menu Principal" @click="exitGame" v-close-popup />
+            <q-btn color="grey-7" :label="t.mainMenu" @click="exitGame" v-close-popup />
           </q-card-actions>
         </q-card>
       </q-dialog>
 
-      <!-- Diálogo Acerca de -->
+      <!-- About Dialog -->
       <q-dialog v-model="showAbout">
         <q-card class="bg-dark text-white q-pa-md q-pa-sm-lg text-center dialog-effect">
           <q-card-section>
             <q-icon name="sports_esports" color="orange" size="48px" class="q-mb-sm" />
-            <div class="text-h5 text-orange font-weight-bold">Memory Master</div>
-            <div class="text-subtitle2 q-mt-xs text-grey-4">Desenvolvido por Luis Manuel Gimón</div>
+            <div class="text-h5 text-orange font-weight-bold">{{ t.aboutTitle }}</div>
+            <div class="text-subtitle2 q-mt-xs text-grey-4">{{ t.developedBy }}</div>
             <div class="text-body2 q-mt-md">
-              Jogo de memória interativo construído com Quasar, Vue.js e TypeScript, utilizando
-              técnicas avançadas de sprites em atlas de imagens e síntese de áudio com Web Audio
-              API.
+              {{ t.aboutDescription }}
             </div>
           </q-card-section>
           <q-card-actions align="center">
-            <q-btn color="orange" label="Fechar" v-close-popup />
+            <q-btn color="orange" :label="t.close" v-close-popup />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -228,6 +245,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import memoryAtlasUrl from '../assets/imagensMemory.png';
+import { useGamealia } from '../composables/useGamealia';
+import { getMemoryCopy, type MemorySupportedLocale } from '../game/memory/memoryI18n';
+import { memorySound } from '../game/memory/memorySound';
 
 type LevelId = 1 | 2 | 3;
 
@@ -245,8 +266,8 @@ interface ConfettiPiece {
 }
 
 interface LevelConfig {
-  pairsCount: number; // 12 pares (24 cartas), 16 pares (32 cartas), 20 pares (40 cartas)
-  maxRowsForIcons: number; // 3 filas (12 imgs), 4 filas (16 imgs), 5 filas (20 imgs)
+  pairsCount: number;
+  maxRowsForIcons: number;
   maxAttempts: number;
   colsGrid: number;
 }
@@ -265,164 +286,11 @@ const CONFETTI_COLORS = [
 ];
 
 const LEVEL_CONFIGS: Record<LevelId, LevelConfig> = {
-  1: { pairsCount: 12, maxRowsForIcons: 3, maxAttempts: 30, colsGrid: 6 }, // 24 cartas (12 pares) • máx. 30 tentativas
-  2: { pairsCount: 16, maxRowsForIcons: 4, maxAttempts: 50, colsGrid: 8 }, // 32 cartas (16 pares) • máx. 50 tentativas
-  3: { pairsCount: 20, maxRowsForIcons: 5, maxAttempts: 90, colsGrid: 8 }, // 40 cartas (20 pares) • máx. 90 tentativas
+  1: { pairsCount: 12, maxRowsForIcons: 3, maxAttempts: 30, colsGrid: 6 },
+  2: { pairsCount: 16, maxRowsForIcons: 4, maxAttempts: 50, colsGrid: 8 },
+  3: { pairsCount: 20, maxRowsForIcons: 5, maxAttempts: 90, colsGrid: 8 },
 };
 
-// Sintetizador de efeitos sonoros com Web Audio API (sem dependências externas)
-class MemorySoundFX {
-  private ctx: AudioContext | null = null;
-  public muted = false;
-
-  private ensureContext(): AudioContext | null {
-    if (this.muted || typeof window === 'undefined') return null;
-
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
-    }
-
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
-
-    return this.ctx;
-  }
-
-  public playFlip(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.075);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.085);
-  }
-
-  public playMatch(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
-    notes.forEach((freq, idx) => {
-      const start = ctx.currentTime + idx * 0.07;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.16, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(start);
-      osc.stop(start + 0.17);
-    });
-  }
-
-  public playMismatch(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(135, now + 0.22);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.25);
-  }
-
-  public playWin(): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const fanfare = [
-      { freq: 523.25, delay: 0, duration: 0.15 }, // C5
-      { freq: 659.25, delay: 0.11, duration: 0.15 }, // E5
-      { freq: 783.99, delay: 0.22, duration: 0.15 }, // G5
-      { freq: 1046.5, delay: 0.34, duration: 0.42 }, // C6
-      { freq: 1318.5, delay: 0.46, duration: 0.48 }, // E6 brilho final
-    ];
-
-    fanfare.forEach(({ freq, delay, duration }) => {
-      const start = ctx.currentTime + delay;
-
-      // Voz principal
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, start);
-
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.19, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-
-      // Harmônico suave
-      const shimmer = ctx.createOscillator();
-      const shimmerGain = ctx.createGain();
-      shimmer.type = 'sine';
-      shimmer.frequency.setValueAtTime(freq * 1.5, start);
-
-      shimmerGain.gain.setValueAtTime(0.001, start);
-      shimmerGain.gain.linearRampToValueAtTime(0.06, start + 0.025);
-      shimmerGain.gain.exponentialRampToValueAtTime(0.001, start + duration * 0.9);
-
-      shimmer.connect(shimmerGain);
-      shimmerGain.connect(ctx.destination);
-      shimmer.start(start);
-      shimmer.stop(start + duration + 0.02);
-    });
-  }
-
-  public dispose(): void {
-    if (this.ctx) {
-      void this.ctx.close();
-      this.ctx = null;
-    }
-  }
-}
-
-const soundFX = new MemorySoundFX();
-
-// Gera os ícones disponíveis respeitando o número de filas permitidas para cada nível
 const getIconsForLevel = (level: LevelId) => {
   const { maxRowsForIcons } = LEVEL_CONFIGS[level];
   const list: Array<{ row: number; col: number }> = [];
@@ -439,6 +307,7 @@ const getIconsForLevel = (level: LevelId) => {
 
 const router = useRouter();
 const currentLevel = ref<LevelId>(1);
+const isChallengeMode = ref(true);
 const cards = ref<Card[]>([]);
 const confettiPieces = ref<ConfettiPiece[]>([]);
 const attempts = ref(0);
@@ -448,11 +317,24 @@ const gameOver = ref(false);
 const showAbout = ref(false);
 const muted = ref(false);
 
+const gamealia = useGamealia({
+  defaultLocale: 'en',
+  onMuteChange: (value) => {
+    muted.value = value;
+    memorySound.setMuted(value);
+  },
+});
+
+const locale = computed<MemorySupportedLocale>(() => gamealia.locale.value);
+
 let firstSelection: number | null = null;
 let lockBoard = false;
 let victoryTimer: ReturnType<typeof setTimeout> | null = null;
 let confettiCleanupTimer: ReturnType<typeof setTimeout> | null = null;
+let turnResetTimer: ReturnType<typeof setTimeout> | null = null;
+let gameOverTimer: ReturnType<typeof setTimeout> | null = null;
 
+const t = computed(() => getMemoryCopy(locale.value));
 const maxAttempts = computed(() => LEVEL_CONFIGS[currentLevel.value].maxAttempts);
 
 const gridStyle = computed(() => {
@@ -462,7 +344,6 @@ const gridStyle = computed(() => {
   };
 });
 
-// Alinhamento em matriz 6 linhas x 4 colunas
 const getSpriteStyle = (row: number, col: number) => {
   const translateX = -(col * 100) / ATLAS_COLS;
   const translateY = -(row * 100) / ATLAS_ROWS;
@@ -471,7 +352,7 @@ const getSpriteStyle = (row: number, col: number) => {
   };
 };
 
-const clearVictoryEffects = () => {
+const clearPendingTimers = () => {
   if (victoryTimer) {
     clearTimeout(victoryTimer);
     victoryTimer = null;
@@ -479,6 +360,14 @@ const clearVictoryEffects = () => {
   if (confettiCleanupTimer) {
     clearTimeout(confettiCleanupTimer);
     confettiCleanupTimer = null;
+  }
+  if (turnResetTimer) {
+    clearTimeout(turnResetTimer);
+    turnResetTimer = null;
+  }
+  if (gameOverTimer) {
+    clearTimeout(gameOverTimer);
+    gameOverTimer = null;
   }
   confettiPieces.value = [];
 };
@@ -540,13 +429,11 @@ const shuffleArray = <T,>(items: T[]): T[] => {
 };
 
 const toggleMute = () => {
-  muted.value = !muted.value;
-  soundFX.muted = muted.value;
+  gamealia.setMuted(!muted.value);
 };
 
-// Inicializar e embaralhar o jogo conforme o nível selecionado
-const initGame = () => {
-  clearVictoryEffects();
+const buildDeck = (startGameplay: boolean) => {
+  clearPendingTimers();
 
   attempts.value = 0;
   won.value = false;
@@ -559,7 +446,7 @@ const initGame = () => {
   const pool = shuffleArray(getIconsForLevel(currentLevel.value));
   const selectedPairs = pool.slice(0, pairsCount);
 
-  const deck = shuffleArray([...selectedPairs, ...selectedPairs]).map((item, index) => ({
+  cards.value = shuffleArray([...selectedPairs, ...selectedPairs]).map((item, index) => ({
     id: index,
     row: item.row,
     col: item.col,
@@ -567,27 +454,38 @@ const initGame = () => {
     isMatched: false,
   }));
 
-  cards.value = deck;
+  if (startGameplay) {
+    gamealia.gameplayStart();
+  }
+};
+
+const startNewRound = () => {
+  buildDeck(true);
 };
 
 const selectLevel = (level: LevelId) => {
   currentLevel.value = level;
-  initGame();
+  buildDeck(true);
 };
 
-// Ação do botão Sair
+const onModeToggle = () => {
+  buildDeck(true);
+};
+
 const exitGame = () => {
-  router.push('/');
+  clearPendingTimers();
+  gamealia.gameplayStop();
+  void router.push('/').catch(() => {});
 };
 
-// Lógica de clique na carta
 const flipCard = (index: number) => {
   if (lockBoard || gameOver.value || won.value) return;
   const card = cards.value[index];
   if (!card || card.isFlipped || card.isMatched) return;
 
+  gamealia.gameplayStart();
   card.isFlipped = true;
-  soundFX.playFlip();
+  memorySound.playFlip();
 
   if (firstSelection === null) {
     firstSelection = index;
@@ -601,38 +499,36 @@ const flipCard = (index: number) => {
 
   if (!firstCard) return;
 
-  // Verificar se formam par
   if (firstCard.row === card.row && firstCard.col === card.col) {
     firstCard.isMatched = true;
     card.isMatched = true;
     firstSelection = null;
-    soundFX.playMatch();
+    memorySound.playMatch();
 
-    // Verificar condição de vitória
     if (cards.value.every((c) => c.isMatched)) {
       lockBoard = true;
       isVictoryCelebration.value = true;
+      gamealia.gameplayStop();
       spawnConfetti();
-      soundFX.playWin();
+      memorySound.playWin();
       victoryTimer = setTimeout(() => {
         won.value = true;
       }, 650);
     }
   } else {
-    soundFX.playMismatch();
+    memorySound.playMismatch();
 
-    // Verificar se atingiu o limite máximo de tentativas do nível
-    if (attempts.value >= maxAttempts.value) {
+    if (isChallengeMode.value && attempts.value >= maxAttempts.value) {
       lockBoard = true;
-      setTimeout(() => {
+      gamealia.gameplayStop();
+      gameOverTimer = setTimeout(() => {
         gameOver.value = true;
       }, 500);
       return;
     }
 
-    // Não coincidem: virar de volta após pequeno atraso
     lockBoard = true;
-    setTimeout(() => {
+    turnResetTimer = setTimeout(() => {
       firstCard.isFlipped = false;
       card.isFlipped = false;
       firstSelection = null;
@@ -642,17 +538,17 @@ const flipCard = (index: number) => {
 };
 
 onMounted(() => {
-  initGame();
+  buildDeck(false);
 });
 
 onUnmounted(() => {
-  clearVictoryEffects();
-  soundFX.dispose();
+  clearPendingTimers();
+  memorySound.dispose();
 });
 </script>
 
 <style scoped>
-/* Camada de papelinhos na vitória */
+/* Victory confetti layer */
 .confetti-layer {
   position: fixed;
   inset: 0;
@@ -685,7 +581,6 @@ onUnmounted(() => {
   }
 }
 
-/* Fundo chamativo com pontos sutis e brilhos radiais */
 .memory-page {
   background-color: #071436 !important;
   background-image:
@@ -703,7 +598,6 @@ onUnmounted(() => {
   overflow-x: hidden;
 }
 
-/* Painel central com destaque e borda luminosa */
 .game-container {
   background: linear-gradient(165deg, rgba(29, 98, 206, 0.96), rgba(14, 46, 118, 0.98)) !important;
   border: 1px solid rgba(251, 191, 36, 0.35);
@@ -731,7 +625,6 @@ onUnmounted(() => {
   background: rgba(15, 23, 42, 0.7);
 }
 
-/* Botões de nível */
 .level-btn {
   border-radius: 10px;
   padding: 6px 12px;
@@ -756,13 +649,27 @@ onUnmounted(() => {
   box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
 }
 
+.mode-toggle-box {
+  min-height: 32px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.mode-toggle-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fde68a;
+  user-select: none;
+}
+
 .attempts-chip {
   font-weight: 600;
   border: 1px solid rgba(251, 191, 36, 0.28);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
-/* Botões principais de ação */
 .action-btn {
   min-width: 138px;
   border-radius: 11px;
@@ -806,7 +713,6 @@ onUnmounted(() => {
   color: #fff !important;
 }
 
-/* Fundo chamativo da grelha / área das cartas */
 .memory-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -887,7 +793,6 @@ onUnmounted(() => {
   transform: rotateY(180deg);
 }
 
-/* 4 colunas = 400% largura; 6 linhas = 600% altura */
 .atlas-img {
   position: absolute;
   top: 0;
@@ -949,7 +854,6 @@ onUnmounted(() => {
   border: 2px solid #e53935;
 }
 
-/* Tablet (600px a 1023px): mantém o mesmo desenho com respiro ideal */
 @media (max-width: 1023px) and (min-width: 600px) {
   .game-container {
     border-radius: 20px;
@@ -966,7 +870,6 @@ onUnmounted(() => {
   }
 }
 
-/* Phone (< 600px): evita estouro horizontal mantendo estrutura, cores e grelha */
 @media (max-width: 599px) {
   .game-container {
     border-radius: 16px;
@@ -979,6 +882,10 @@ onUnmounted(() => {
   .level-btn {
     padding: 5px 9px;
     font-size: 0.7rem;
+  }
+
+  .mode-toggle-label {
+    font-size: 0.72rem;
   }
 
   .action-btn {

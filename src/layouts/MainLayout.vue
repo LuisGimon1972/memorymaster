@@ -1,9 +1,9 @@
 <template>
   <q-layout view="lHh Lpr lFf">
-    <q-header elevated class="bg-primary text-white">
+    <q-header v-if="!isGameRoute" elevated class="bg-primary text-white">
       <q-toolbar>
-        <q-toolbar-title> Memory Master Game </q-toolbar-title>
-        <div>Dev. Luis Manuel Gimón</div>
+        <q-toolbar-title>Memory Master Game</q-toolbar-title>
+        <div class="text-caption">Dev. Luis Manuel Gimón</div>
       </q-toolbar>
     </q-header>
 
@@ -14,5 +14,13 @@
 </template>
 
 <script setup lang="ts">
-// Layout limpo sem menu lateral
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+const route = useRoute();
+
+const isGameRoute = computed(() => {
+  const path = route.path.toLowerCase();
+  return path.includes('memory') || path.includes('game');
+});
 </script>
