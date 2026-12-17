@@ -11,15 +11,9 @@
     </div>
 
     <!-- Main game panel -->
-    <div
-      class="game-container column items-center q-gutter-sm q-gutter-sm-md q-pa-sm q-pa-md-lg"
-      style="max-width: 720px; width: 100%"
-    >
+    <div class="game-container column items-center justify-between q-pa-xs q-pa-sm-md">
       <!-- Header -->
-      <div
-        class="column items-center q-gutter-xs q-gutter-sm-sm w-full q-px-xs q-px-sm-md"
-        style="width: 100%"
-      >
+      <div class="header-panel column items-center w-full" style="width: 100%">
         <div class="row items-center justify-center q-gutter-xs q-gutter-sm-sm">
           <div class="text-h5 font-weight-bold text-white game-title">{{ t.gameTitle }}</div>
           <q-btn
@@ -44,33 +38,39 @@
             no-caps
             :color="currentLevel === 1 ? 'amber-5' : 'grey-10'"
             :text-color="currentLevel === 1 ? 'dark' : 'grey-2'"
-            :label="t.level1Label"
+            :label="levelLabel(1)"
             class="level-btn"
             :class="{ 'level-btn--active': currentLevel === 1 }"
             @click="selectLevel(1)"
-          />
+          >
+            <q-tooltip>{{ t.level1Label }}</q-tooltip>
+          </q-btn>
           <q-btn
             dense
             unelevated
             no-caps
             :color="currentLevel === 2 ? 'amber-5' : 'grey-10'"
             :text-color="currentLevel === 2 ? 'dark' : 'grey-2'"
-            :label="t.level2Label"
+            :label="levelLabel(2)"
             class="level-btn"
             :class="{ 'level-btn--active': currentLevel === 2 }"
             @click="selectLevel(2)"
-          />
+          >
+            <q-tooltip>{{ t.level2Label }}</q-tooltip>
+          </q-btn>
           <q-btn
             dense
             unelevated
             no-caps
             :color="currentLevel === 3 ? 'amber-5' : 'grey-10'"
             :text-color="currentLevel === 3 ? 'dark' : 'grey-2'"
-            :label="t.level3Label"
+            :label="levelLabel(3)"
             class="level-btn"
             :class="{ 'level-btn--active': currentLevel === 3 }"
             @click="selectLevel(3)"
-          />
+          >
+            <q-tooltip>{{ t.level3Label }}</q-tooltip>
+          </q-btn>
         </div>
 
         <!-- Mode Toggle + Attempts -->
@@ -90,7 +90,7 @@
             </q-toggle>
           </div>
 
-          <q-chip color="dark" text-color="amber-3" icon="star" class="attempts-chip">
+          <q-chip dense color="dark" text-color="amber-3" icon="star" class="attempts-chip">
             <template v-if="isChallengeMode">
               {{ t.attempts }}: {{ attempts }} / {{ maxAttempts }}
             </template>
@@ -100,9 +100,10 @@
 
         <!-- Action Buttons -->
         <div
-          class="row justify-center items-center q-gutter-xs q-gutter-sm-sm flex-wrap q-mt-xs action-group"
+          class="row justify-center items-center q-gutter-xs q-gutter-sm-sm flex-wrap action-group"
         >
           <q-btn
+            dense
             unelevated
             icon="refresh"
             :label="t.newGame"
@@ -110,6 +111,7 @@
             class="action-btn action-btn--new"
           />
           <q-btn
+            dense
             unelevated
             icon="info"
             :label="t.about"
@@ -117,6 +119,7 @@
             class="action-btn action-btn--about"
           />
           <q-btn
+            dense
             unelevated
             icon="exit_to_app"
             :label="t.exit"
@@ -336,6 +339,18 @@ let gameOverTimer: ReturnType<typeof setTimeout> | null = null;
 
 const t = computed(() => getMemoryCopy(locale.value));
 const maxAttempts = computed(() => LEVEL_CONFIGS[currentLevel.value].maxAttempts);
+
+const levelLabel = (level: LevelId): string => {
+  const copy = t.value as unknown as Record<string, string>;
+  if (typeof window !== 'undefined' && window.innerWidth < 600) {
+    if (level === 1 && copy.level1Short) return copy.level1Short;
+    if (level === 2 && copy.level2Short) return copy.level2Short;
+    if (level === 3 && copy.level3Short) return copy.level3Short;
+  }
+  if (level === 1) return t.value.level1Label;
+  if (level === 2) return t.value.level2Label;
+  return t.value.level3Label;
+};
 
 const gridStyle = computed(() => {
   const { colsGrid } = LEVEL_CONFIGS[currentLevel.value];
@@ -593,18 +608,28 @@ onUnmounted(() => {
     100% 100%,
     100% 100%,
     24px 24px;
-  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
+  box-sizing: border-box;
   overflow-x: hidden;
 }
 
 .game-container {
+  width: min(94vw, clamp(540px, 52vw, 860px));
+  height: auto;
+  gap: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
   background: linear-gradient(165deg, rgba(29, 98, 206, 0.96), rgba(14, 46, 118, 0.98)) !important;
   border: 1px solid rgba(251, 191, 36, 0.35);
-  border-radius: 22px;
+  border-radius: 20px;
   box-shadow:
     0 20px 45px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.header-panel {
+  gap: 8px;
 }
 
 .game-title {
@@ -627,8 +652,8 @@ onUnmounted(() => {
 
 .level-btn {
   border-radius: 10px;
-  padding: 6px 12px;
-  font-size: 0.78rem;
+  padding: 5px 11px;
+  font-size: clamp(0.72rem, 0.85vw, 0.84rem);
   font-weight: 600;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
@@ -650,7 +675,7 @@ onUnmounted(() => {
 }
 
 .mode-toggle-box {
-  min-height: 32px;
+  min-height: 30px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.72);
   border: 1px solid rgba(251, 191, 36, 0.3);
@@ -658,7 +683,7 @@ onUnmounted(() => {
 }
 
 .mode-toggle-label {
-  font-size: 0.78rem;
+  font-size: clamp(0.72rem, 0.85vw, 0.82rem);
   font-weight: 600;
   color: #fde68a;
   user-select: none;
@@ -671,11 +696,11 @@ onUnmounted(() => {
 }
 
 .action-btn {
-  min-width: 138px;
-  border-radius: 11px;
-  font-size: 11.5px;
+  min-width: 118px;
+  border-radius: 10px;
+  font-size: clamp(11px, 0.8vw, 12.5px);
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
@@ -715,12 +740,13 @@ onUnmounted(() => {
 
 .memory-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
   width: 100%;
-  max-width: 660px;
-  padding: 14px;
-  border-radius: 16px;
+  max-width: min(100%, calc(56dvh * 1.25));
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 15px;
   background-color: #081534;
   background-image:
     radial-gradient(circle at 20% 15%, rgba(251, 191, 36, 0.2), transparent 45%),
@@ -746,6 +772,7 @@ onUnmounted(() => {
 .card-container {
   perspective: 1000px;
   cursor: pointer;
+  width: 100%;
   aspect-ratio: 255 / 209;
   min-width: 0;
   touch-action: manipulation;
@@ -778,7 +805,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   backface-visibility: hidden;
-  border-radius: 10px;
+  border-radius: 9px;
   overflow: hidden;
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.38);
   border: 2px solid rgba(255, 255, 255, 0.24);
@@ -805,7 +832,7 @@ onUnmounted(() => {
 
 .dialog-effect {
   border-radius: 16px;
-  min-width: 300px;
+  min-width: 280px;
   max-width: 92vw;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -854,55 +881,101 @@ onUnmounted(() => {
   border: 2px solid #e53935;
 }
 
-@media (max-width: 1023px) and (min-width: 600px) {
+/* Ajuste fino para telas de laptop (ex.: 1280x720 / 1366x768) */
+@media (max-width: 1440px) and (max-height: 820px) and (min-width: 1024px) {
   .game-container {
-    border-radius: 20px;
+    width: min(84vw, 660px);
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .header-panel {
+    gap: 6px;
   }
 
   .memory-grid {
-    max-width: 640px;
-    padding: 12px;
-    gap: 7px;
+    max-width: min(100%, calc(50dvh * 1.25));
+    padding: 9px;
+    gap: 5px;
+  }
+}
+
+/* Monitores widescreen / Full HD+ (1920x1080+) */
+@media (min-width: 1600px) {
+  .game-container {
+    width: min(68vw, 880px);
+    gap: 14px;
+  }
+
+  .memory-grid {
+    max-width: min(100%, calc(58dvh * 1.25));
+    padding: 14px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 1023px) and (min-width: 600px) {
+  .game-container {
+    width: 94vw;
+    border-radius: 18px;
+  }
+
+  .memory-grid {
+    max-width: min(100%, calc(54dvh * 1.25));
+    padding: 10px;
+    gap: 6px;
   }
 
   .action-btn {
-    min-width: 124px;
+    min-width: 112px;
   }
 }
 
 @media (max-width: 599px) {
   .game-container {
-    border-radius: 16px;
+    width: 100%;
+    border-radius: 14px;
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .header-panel {
+    gap: 5px;
   }
 
   .game-title {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
   }
 
   .level-btn {
-    padding: 5px 9px;
-    font-size: 0.7rem;
+    padding: 4px 8px;
+    font-size: 0.68rem;
   }
 
   .mode-toggle-label {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+  }
+
+  .attempts-chip {
+    font-size: 0.7rem;
   }
 
   .action-btn {
     flex: 1 1 auto;
-    min-width: 96px;
-    max-width: 130px;
-    font-size: 10.5px;
+    min-width: 84px;
+    max-width: 112px;
+    font-size: 10px;
   }
 
   .memory-grid {
-    gap: 5px;
-    padding: 8px;
-    border-radius: 13px;
+    max-width: 100%;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 12px;
   }
 
   .card-face {
-    border-radius: 7px;
+    border-radius: 6px;
     border-width: 1.5px;
   }
 }

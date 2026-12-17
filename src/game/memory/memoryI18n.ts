@@ -8,10 +8,14 @@ export interface MemoryLocaleCopy {
   level1Label: string;
   level2Label: string;
   level3Label: string;
+  level1Short: string;
+  level2Short: string;
+  level3Short: string;
   challengeMode: string;
   freeMode: string;
   attempts: string;
   unlimited: string;
+  unlimitedShort: string;
   newGame: string;
   about: string;
   exit: string;
@@ -41,10 +45,14 @@ export const MEMORY_LOCALE_COPY: Record<MemorySupportedLocale, MemoryLocaleCopy>
     level1Label: 'Level 1 (24 cards • 12 pairs)',
     level2Label: 'Level 2 (32 cards • 16 pairs)',
     level3Label: 'Level 3 (40 cards • 20 pairs)',
+    level1Short: 'Lv.1 (12)',
+    level2Short: 'Lv.2 (16)',
+    level3Short: 'Lv.3 (20)',
     challengeMode: 'Challenge Mode',
     freeMode: 'Free Mode',
     attempts: 'Attempts',
     unlimited: 'Unlimited',
+    unlimitedShort: '∞',
     newGame: 'New Game',
     about: 'About',
     exit: 'Exit',
@@ -73,10 +81,14 @@ export const MEMORY_LOCALE_COPY: Record<MemorySupportedLocale, MemoryLocaleCopy>
     level1Label: 'Nível 1 (24 cartas • 12 pares)',
     level2Label: 'Nível 2 (32 cartas • 16 pares)',
     level3Label: 'Nível 3 (40 cartas • 20 pares)',
+    level1Short: 'Nv.1 (12)',
+    level2Short: 'Nv.2 (16)',
+    level3Short: 'Nv.3 (20)',
     challengeMode: 'Modo Desafio',
     freeMode: 'Modo Livre',
     attempts: 'Tentativas',
     unlimited: 'Sem limite',
+    unlimitedShort: '∞',
     newGame: 'Novo Jogo',
     about: 'Acerca de',
     exit: 'Sair',
@@ -105,10 +117,14 @@ export const MEMORY_LOCALE_COPY: Record<MemorySupportedLocale, MemoryLocaleCopy>
     level1Label: 'Nivel 1 (24 cartas • 12 pares)',
     level2Label: 'Nivel 2 (32 cartas • 16 pares)',
     level3Label: 'Nivel 3 (40 cartas • 20 pares)',
+    level1Short: 'Nv.1 (12)',
+    level2Short: 'Nv.2 (16)',
+    level3Short: 'Nv.3 (20)',
     challengeMode: 'Modo Desafío',
     freeMode: 'Modo Libre',
     attempts: 'Intentos',
     unlimited: 'Sin límite',
+    unlimitedShort: '∞',
     newGame: 'Nuevo Juego',
     about: 'Acerca de',
     exit: 'Salir',
@@ -137,10 +153,14 @@ export const MEMORY_LOCALE_COPY: Record<MemorySupportedLocale, MemoryLocaleCopy>
     level1Label: 'Level 1 (24 Karten • 12 Paare)',
     level2Label: 'Level 2 (32 Karten • 16 Paare)',
     level3Label: 'Level 3 (40 Karten • 20 Paare)',
+    level1Short: 'Lv.1 (12)',
+    level2Short: 'Lv.2 (16)',
+    level3Short: 'Lv.3 (20)',
     challengeMode: 'Herausforderungsmodus',
     freeMode: 'Freier Modus',
     attempts: 'Versuche',
     unlimited: 'Unbegrenzt',
+    unlimitedShort: '∞',
     newGame: 'Neues Spiel',
     about: 'Über',
     exit: 'Beenden',
